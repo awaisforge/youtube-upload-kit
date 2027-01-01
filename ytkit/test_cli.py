@@ -78,3 +78,8 @@ class CliTest(unittest.TestCase):
         path = self.write("v.srt", "1\n00:00:02,000 --> 00:00:03,000\nHello\n")
         self.assertTrue(self.run_cli("srt", "vtt", path)[1].startswith("WEBVTT\n\n00:00:02.000"))
         self.assertEqual(self.run_cli("srt", "text", path)[1], "Hello\n")
+
+    def test_chapters(self):
+        path = self.write("clips.csv", 'Intro,0:15\n"Cats, dogs",2:00\nEnd,0:30\n')
+        self.assertEqual(self.run_cli("chapters", path)[1], "00:00 Intro\n00:15 Cats, dogs\n02:15 End\n")
+        self.assertEqual(self.run_cli("chapters", self.write("bad.csv", "Intro\n"))[0], 2)

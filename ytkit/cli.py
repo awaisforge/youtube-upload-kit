@@ -1,15 +1,18 @@
 """Command line interface."""
 
 import argparse
+import csv
 import json
 import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from .chapters import build_chapters, format_chapters
 from .issue import ERROR, Issue
 from .metadata import check_metadata, find_files, load
 from .srt import check_cues, format_srt, format_text, format_vtt, parse_srt, shift_cues
 from .tags import fit_tags, tags_length
+from .timecode import parse_time
 
 
 def show(name: str, issues: list[Issue]) -> None:
@@ -56,6 +59,15 @@ def run_srt(args: argparse.Namespace) -> int:
     return 1 if has_errors(results) else 0
 
 
+def run_chapters(args: argparse.Namespace) -> int:
+    with args.file.open(encoding="utf-8-sig", newline="") as file:
+        rows = [row for row in csv.reader(file) if row]
+    if any(len(row) != 2 for row in rows):
+        raise ValueError(f"{args.file} needs two columns: title and length")
+    print(format_chapters(build_chapters([(title.strip(), parse_time(length)) for title, length in rows])))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ytkit", description="Checks YouTube uploads.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -81,6 +93,10 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "shift":
             action.add_argument("seconds", type=float, help="for example 1.5, or -2 to show them earlier")
         action.set_defaults(run=run_srt)
+
+    chapters = commands.add_parser("chapters", help="make chapters from a CSV of clip titles and lengths")
+    chapters.add_argument("file", type=Path)
+    chapters.set_defaults(run=run_chapters)
     return parser
 
 

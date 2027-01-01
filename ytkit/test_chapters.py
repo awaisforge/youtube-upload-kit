@@ -1,6 +1,6 @@
 import unittest
 
-from .chapters import Chapter, check_chapters, parse_chapters
+from .chapters import Chapter, build_chapters, check_chapters, format_chapters, parse_chapters
 
 
 class ChaptersTest(unittest.TestCase):
@@ -27,3 +27,8 @@ class ChaptersTest(unittest.TestCase):
                 messages = [issue.message for issue in check_chapters(text)]
                 self.assertEqual(len(messages), 1)
                 self.assertIn(expected, messages[0])
+
+    def test_build(self):
+        text = format_chapters(build_chapters([("Intro", 15), ("Part 1", 3600), ("End", 30)]))
+        self.assertEqual(text, "00:00 Intro\n00:15 Part 1\n1:00:15 End")
+        self.assertEqual(check_chapters(text), [])

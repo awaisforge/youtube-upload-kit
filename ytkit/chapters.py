@@ -50,3 +50,17 @@ def check_chapters(description: str) -> list[Issue]:
             messages.append(f"The chapter at {format_time(chapter.start)} is {length} s long. The minimum is {MIN_SECONDS} s.")
     messages += [f"The chapter at {format_time(c.start)} has no title." for c in chapters if not c.title]
     return [Issue(WARNING, "chapters", message) for message in messages]
+
+
+def build_chapters(clips: list[tuple[str, int]]) -> list[Chapter]:
+    """Makes chapters for clips that play one after another. Each clip is (title, length in seconds)."""
+    chapters = []
+    start = 0
+    for title, length in clips:
+        chapters.append(Chapter(start, title))
+        start += length
+    return chapters
+
+
+def format_chapters(chapters: list[Chapter]) -> str:
+    return "\n".join(f"{format_time(c.start)} {c.title}" for c in chapters)
