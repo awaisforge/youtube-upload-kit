@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .issue import ERROR, Issue
 from .metadata import check_metadata, find_files, load
-from .srt import check_cues, parse_srt
+from .srt import check_cues, format_srt, parse_srt, shift_cues
 from .tags import fit_tags, tags_length
 
 
@@ -42,6 +42,9 @@ def run_tags(args: argparse.Namespace) -> int:
 
 def run_srt(args: argparse.Namespace) -> int:
     cues = parse_srt(args.file.read_text(encoding="utf-8-sig"))
+    if args.action == "shift":
+        print(format_srt(shift_cues(cues, round(args.seconds * 1000))), end="")
+        return 0
     results = {str(args.file): check_cues(cues)}
     show(str(args.file), results[str(args.file)])
     return 1 if has_errors(results) else 0
@@ -63,9 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
     srt = commands.add_parser("srt", help="work with subtitles").add_subparsers(dest="action", required=True)
     for name, text in (
         ("check", "find subtitles that are hard to read"),
+        ("shift", "move every subtitle in time"),
     ):
         action = srt.add_parser(name, help=text)
         action.add_argument("file", type=Path)
+        if name == "shift":
+            action.add_argument("seconds", type=float, help="for example 1.5, or -2 to show them earlier")
         action.set_defaults(run=run_srt)
     return parser
 

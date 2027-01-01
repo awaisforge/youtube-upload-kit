@@ -68,3 +68,8 @@ class CliTest(unittest.TestCase):
         bad = self.write("bad.srt", "1\n00:00:02,000 --> 00:00:01,000\nHello\n")
         self.assertEqual(self.run_cli("srt", "check", good)[0], 0)
         self.assertEqual(self.run_cli("srt", "check", bad)[0], 1)
+
+    def test_srt_shift(self):
+        path = self.write("v.srt", "1\n00:00:02,000 --> 00:00:03,000\nHello\n")
+        self.assertIn("00:00:03,500 --> 00:00:04,500", self.run_cli("srt", "shift", path, "1.5")[1])
+        self.assertIn("00:00:01,000 --> 00:00:02,000", self.run_cli("srt", "shift", path, "-1")[1])

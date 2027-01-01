@@ -70,3 +70,8 @@ def check_cues(cues: list[Cue]) -> list[Issue]:
             issues.append(Issue(WARNING, name, f"A line is longer than {MAX_LINE} characters."))
         previous_end = max(previous_end, cue.end)
     return issues
+
+
+def shift_cues(cues: list[Cue], ms: int) -> list[Cue]:
+    """Moves every cue. Cues that would end before the video starts are left out."""
+    return [Cue(max(c.start + ms, 0), c.end + ms, c.text) for c in cues if c.end + ms > 0]

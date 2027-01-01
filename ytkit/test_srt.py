@@ -1,6 +1,6 @@
 import unittest
 
-from .srt import Cue, check_cues, format_srt, parse_srt
+from .srt import Cue, check_cues, format_srt, parse_srt, shift_cues
 
 SAMPLE = "1\n00:00:00,000 --> 00:00:02,000\nHello\nthere\n\n2\n00:00:02,500 --> 01:00:04,000\nBye\n"
 CUES = [Cue(0, 2000, "Hello\nthere"), Cue(2500, 3_604_000, "Bye")]
@@ -34,3 +34,8 @@ class SrtTest(unittest.TestCase):
                 issues = check_cues(cues)
                 self.assertEqual(len(issues), 1)
                 self.assertIn(expected, issues[0].message)
+
+    def test_shift(self):
+        cues = [Cue(0, 1000, "a"), Cue(1000, 3000, "b")]
+        self.assertEqual(shift_cues(cues, 500), [Cue(500, 1500, "a"), Cue(1500, 3500, "b")])
+        self.assertEqual(shift_cues(cues, -2000), [Cue(0, 1000, "b")])
