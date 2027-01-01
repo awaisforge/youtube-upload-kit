@@ -38,3 +38,9 @@ class CliTest(unittest.TestCase):
             code, _, err = self.run_cli("check", path)
             self.assertEqual(code, 2)
             self.assertTrue(err.startswith("ytkit: "))
+
+    def test_json_output(self):
+        path = self.write("v.json", json.dumps({"title": "", "description": "B"}))
+        code, out, _ = self.run_cli("check", "--json", path)
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out)[path], [{"level": "error", "field": "title", "message": "The title is empty."}])

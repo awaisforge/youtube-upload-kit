@@ -1,7 +1,9 @@
 """Command line interface."""
 
 import argparse
+import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from .issue import ERROR, Issue
@@ -20,8 +22,11 @@ def has_errors(results: dict[str, list[Issue]]) -> bool:
 
 def run_check(args: argparse.Namespace) -> int:
     results = {str(path): check_metadata(load_json(path)) for path in args.files}
-    for name, issues in results.items():
-        show(name, issues)
+    if args.json:
+        print(json.dumps({name: [asdict(i) for i in issues] for name, issues in results.items()}, indent=2, ensure_ascii=False))
+    else:
+        for name, issues in results.items():
+            show(name, issues)
     return 1 if has_errors(results) else 0
 
 
@@ -31,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = commands.add_parser("check", help="check title, description, tags, chapters and thumbnail")
     check.add_argument("files", nargs="+", type=Path, help="JSON files")
+    check.add_argument("--json", action="store_true", help="print the result as JSON")
     check.set_defaults(run=run_check)
     return parser
 
