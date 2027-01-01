@@ -3,6 +3,12 @@
 import re
 from dataclasses import dataclass
 
+from .issue import ERROR, WARNING, Issue
+
+MAX_LINES = 2
+MAX_LINE = 42  # characters
+MAX_SPEED = 20  # characters per second
+
 TIMING = re.compile(r"(\d+):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d+):(\d{2}):(\d{2})[,.](\d{3}).*")
 
 
@@ -42,3 +48,25 @@ def format_srt(cues: list[Cue]) -> str:
     """Writes the cues with new numbers from 1."""
     blocks = (f"{n}\n{format_ms(c.start)} --> {format_ms(c.end)}\n{c.text}\n" for n, c in enumerate(cues, 1))
     return "\n".join(blocks)
+
+
+def check_cues(cues: list[Cue]) -> list[Issue]:
+    issues = []
+    previous_end = 0
+    for number, cue in enumerate(cues, 1):
+        name = f"subtitle {number}"
+        if cue.end <= cue.start:
+            issues.append(Issue(ERROR, name, "It ends before it starts."))
+        elif len(cue.text) * 1000 / (cue.end - cue.start) > MAX_SPEED:
+            issues.append(Issue(WARNING, name, f"It is too fast to read (more than {MAX_SPEED} characters per second)."))
+        if cue.start < previous_end:
+            issues.append(Issue(WARNING, name, "It starts before the previous one ends."))
+        lines = cue.text.splitlines()
+        if not lines:
+            issues.append(Issue(WARNING, name, "It has no text."))
+        if len(lines) > MAX_LINES:
+            issues.append(Issue(WARNING, name, f"It has {len(lines)} lines. Use {MAX_LINES} at most."))
+        if any(len(line) > MAX_LINE for line in lines):
+            issues.append(Issue(WARNING, name, f"A line is longer than {MAX_LINE} characters."))
+        previous_end = max(previous_end, cue.end)
+    return issues

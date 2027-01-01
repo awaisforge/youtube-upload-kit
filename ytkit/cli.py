@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .issue import ERROR, Issue
 from .metadata import check_metadata, find_files, load
+from .srt import check_cues, parse_srt
 from .tags import fit_tags, tags_length
 
 
@@ -39,6 +40,13 @@ def run_tags(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_srt(args: argparse.Namespace) -> int:
+    cues = parse_srt(args.file.read_text(encoding="utf-8-sig"))
+    results = {str(args.file): check_cues(cues)}
+    show(str(args.file), results[str(args.file)])
+    return 1 if has_errors(results) else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ytkit", description="Checks YouTube uploads.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -51,6 +59,14 @@ def build_parser() -> argparse.ArgumentParser:
     tags = commands.add_parser("tags", help="print the tags that fit in the limit")
     tags.add_argument("file", type=Path)
     tags.set_defaults(run=run_tags)
+
+    srt = commands.add_parser("srt", help="work with subtitles").add_subparsers(dest="action", required=True)
+    for name, text in (
+        ("check", "find subtitles that are hard to read"),
+    ):
+        action = srt.add_parser(name, help=text)
+        action.add_argument("file", type=Path)
+        action.set_defaults(run=run_srt)
     return parser
 
 

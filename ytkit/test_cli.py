@@ -62,3 +62,9 @@ class CliTest(unittest.TestCase):
         code, out, err = self.run_cli("tags", path)
         self.assertEqual((code, out), (0, "cats, funny cats\n"))
         self.assertIn("Kept 2 of 3 tags, 17 characters", err)
+
+    def test_srt_check(self):
+        good = self.write("good.srt", "1\n00:00:00,000 --> 00:00:02,000\nHello\n")
+        bad = self.write("bad.srt", "1\n00:00:02,000 --> 00:00:01,000\nHello\n")
+        self.assertEqual(self.run_cli("srt", "check", good)[0], 0)
+        self.assertEqual(self.run_cli("srt", "check", bad)[0], 1)

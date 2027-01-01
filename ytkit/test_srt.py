@@ -1,6 +1,6 @@
 import unittest
 
-from .srt import Cue, format_srt, parse_srt
+from .srt import Cue, check_cues, format_srt, parse_srt
 
 SAMPLE = "1\n00:00:00,000 --> 00:00:02,000\nHello\nthere\n\n2\n00:00:02,500 --> 01:00:04,000\nBye\n"
 CUES = [Cue(0, 2000, "Hello\nthere"), Cue(2500, 3_604_000, "Bye")]
@@ -18,3 +18,19 @@ class SrtTest(unittest.TestCase):
         for text in ("", "1\nHello", "1\n00:00 --> 00:01\nHello"):
             with self.subTest(text), self.assertRaises(ValueError):
                 parse_srt(text)
+
+    def test_check(self):
+        self.assertEqual(check_cues(CUES), [])
+        cases = {
+            "ends before": [Cue(2000, 1000, "Hi")],
+            "too fast": [Cue(0, 500, "Far too many words")],
+            "previous one": [Cue(0, 2000, "Hi"), Cue(1000, 3000, "Hi")],
+            "no text": [Cue(0, 1000, "")],
+            "3 lines": [Cue(0, 1000, "a\nb\nc")],
+            "longer than": [Cue(0, 9000, "a" * 43)],
+        }
+        for expected, cues in cases.items():
+            with self.subTest(expected):
+                issues = check_cues(cues)
+                self.assertEqual(len(issues), 1)
+                self.assertIn(expected, issues[0].message)
