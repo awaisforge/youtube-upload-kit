@@ -1,0 +1,40 @@
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from .cli import main
+
+
+class CliTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def write(self, name, text):
+        path = self.folder / name
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = main(list(args))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_check_exit_codes(self):
+        good = self.write("good.json", json.dumps({"title": "A", "description": "B"}))
+        bad = self.write("bad.json", json.dumps({"title": "a" * 101, "description": "B"}))
+        self.assertEqual(self.run_cli("check", good), (0, f"{good}: OK\n", ""))
+        code, out, _ = self.run_cli("check", good, bad)
+        self.assertEqual(code, 1)
+        self.assertIn("error: title: The title has 101 characters", out)
+
+    def test_unreadable_file(self):
+        for path in (str(self.folder / "missing.json"), self.write("broken.json", "{")):
+            code, _, err = self.run_cli("check", path)
+            self.assertEqual(code, 2)
+            self.assertTrue(err.startswith("ytkit: "))

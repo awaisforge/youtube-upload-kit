@@ -1,0 +1,47 @@
+"""Command line interface."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from .issue import ERROR, Issue
+from .metadata import check_metadata, load_json
+
+
+def show(name: str, issues: list[Issue]) -> None:
+    print(f"{name}: {'OK' if not issues else ''}".rstrip())
+    for issue in issues:
+        print(f"  {issue.level}: {issue.field}: {issue.message}")
+
+
+def has_errors(results: dict[str, list[Issue]]) -> bool:
+    return any(issue.level == ERROR for issues in results.values() for issue in issues)
+
+
+def run_check(args: argparse.Namespace) -> int:
+    results = {str(path): check_metadata(load_json(path)) for path in args.files}
+    for name, issues in results.items():
+        show(name, issues)
+    return 1 if has_errors(results) else 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="ytkit", description="Checks YouTube uploads.")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    check = commands.add_parser("check", help="check title, description, tags, chapters and thumbnail")
+    check.add_argument("files", nargs="+", type=Path, help="JSON files")
+    check.set_defaults(run=run_check)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    # The Windows console may default to an encoding without Hindi, Urdu or emoji.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    args = build_parser().parse_args(argv)
+    try:
+        return args.run(args)
+    except (OSError, ValueError) as error:
+        print(f"ytkit: {error}", file=sys.stderr)
+        return 2
