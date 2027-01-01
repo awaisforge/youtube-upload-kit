@@ -1,6 +1,6 @@
 import unittest
 
-from .srt import Cue, check_cues, format_srt, format_vtt, parse_srt, shift_cues
+from .srt import Cue, check_cues, format_srt, format_text, format_vtt, parse_srt, shift_cues
 
 SAMPLE = "1\n00:00:00,000 --> 00:00:02,000\nHello\nthere\n\n2\n00:00:02,500 --> 01:00:04,000\nBye\n"
 CUES = [Cue(0, 2000, "Hello\nthere"), Cue(2500, 3_604_000, "Bye")]
@@ -43,3 +43,7 @@ class SrtTest(unittest.TestCase):
     def test_vtt(self):
         expected = "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\na\n\n00:00:01.000 --> 00:00:02.000\nb\n"
         self.assertEqual(format_vtt([Cue(0, 1000, "a"), Cue(1000, 2000, "b")]), expected)
+
+    def test_text(self):
+        cues = [Cue(0, 1, "<i>Hello</i>\nthere"), Cue(1, 2, ""), Cue(2, 3, "if 2 < 3")]
+        self.assertEqual(format_text(cues), "Hello there if 2 < 3")

@@ -73,3 +73,8 @@ class CliTest(unittest.TestCase):
         path = self.write("v.srt", "1\n00:00:02,000 --> 00:00:03,000\nHello\n")
         self.assertIn("00:00:03,500 --> 00:00:04,500", self.run_cli("srt", "shift", path, "1.5")[1])
         self.assertIn("00:00:01,000 --> 00:00:02,000", self.run_cli("srt", "shift", path, "-1")[1])
+
+    def test_srt_conversions(self):
+        path = self.write("v.srt", "1\n00:00:02,000 --> 00:00:03,000\nHello\n")
+        self.assertTrue(self.run_cli("srt", "vtt", path)[1].startswith("WEBVTT\n\n00:00:02.000"))
+        self.assertEqual(self.run_cli("srt", "text", path)[1], "Hello\n")

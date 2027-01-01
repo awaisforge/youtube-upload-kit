@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .issue import ERROR, Issue
 from .metadata import check_metadata, find_files, load
-from .srt import check_cues, format_srt, format_vtt, parse_srt, shift_cues
+from .srt import check_cues, format_srt, format_text, format_vtt, parse_srt, shift_cues
 from .tags import fit_tags, tags_length
 
 
@@ -48,6 +48,9 @@ def run_srt(args: argparse.Namespace) -> int:
     if args.action == "vtt":
         print(format_vtt(cues), end="")
         return 0
+    if args.action == "text":
+        print(format_text(cues))
+        return 0
     results = {str(args.file): check_cues(cues)}
     show(str(args.file), results[str(args.file)])
     return 1 if has_errors(results) else 0
@@ -71,6 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("check", "find subtitles that are hard to read"),
         ("shift", "move every subtitle in time"),
         ("vtt", "convert to WebVTT"),
+        ("text", "print the words only"),
     ):
         action = srt.add_parser(name, help=text)
         action.add_argument("file", type=Path)

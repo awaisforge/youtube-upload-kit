@@ -80,3 +80,8 @@ def shift_cues(cues: list[Cue], ms: int) -> list[Cue]:
 def format_vtt(cues: list[Cue]) -> str:
     blocks = (f"{format_ms(c.start, '.')} --> {format_ms(c.end, '.')}\n{c.text}\n" for c in cues)
     return "\n".join(["WEBVTT\n", *blocks])
+
+
+def format_text(cues: list[Cue]) -> str:
+    """Returns the spoken words as one paragraph, without tags such as <i>."""
+    return " ".join(re.sub(r"</?[a-zA-Z][^>]*>", "", " ".join(c.text for c in cues)).split())
