@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .issue import ERROR, Issue
-from .metadata import check_metadata, load
+from .metadata import check_metadata, find_files, load
 
 
 def show(name: str, issues: list[Issue]) -> None:
@@ -21,7 +21,7 @@ def has_errors(results: dict[str, list[Issue]]) -> bool:
 
 
 def run_check(args: argparse.Namespace) -> int:
-    results = {str(path): check_metadata(load(path)) for path in args.files}
+    results = {str(path): check_metadata(load(path)) for path in find_files(args.files)}
     if args.json:
         print(json.dumps({name: [asdict(i) for i in issues] for name, issues in results.items()}, indent=2, ensure_ascii=False))
     else:
@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     check = commands.add_parser("check", help="check title, description, tags, chapters and thumbnail")
-    check.add_argument("files", nargs="+", type=Path, help="JSON or Markdown files")
+    check.add_argument("files", nargs="+", type=Path, help="JSON or Markdown files, or folders of them")
     check.add_argument("--json", action="store_true", help="print the result as JSON")
     check.set_defaults(run=run_check)
     return parser

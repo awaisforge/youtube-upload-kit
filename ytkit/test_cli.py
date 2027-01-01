@@ -44,3 +44,15 @@ class CliTest(unittest.TestCase):
         code, out, _ = self.run_cli("check", "--json", path)
         self.assertEqual(code, 1)
         self.assertEqual(json.loads(out)[path], [{"level": "error", "field": "title", "message": "The title is empty."}])
+
+    def test_check_folder(self):
+        self.write("a.json", json.dumps({"title": "A", "description": "B"}))
+        self.write("b.md", "# Title\nB\n# Description\nC")
+        self.write("README.md", "# Something else")
+        self.write("package.json", '{"name": "x"}')
+        code, out, _ = self.run_cli("check", str(self.folder))
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count(": OK"), 2)
+
+    def test_check_folder_without_metadata(self):
+        self.assertEqual(self.run_cli("check", str(self.folder))[0], 2)

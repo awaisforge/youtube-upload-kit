@@ -63,6 +63,25 @@ def load(path: Path) -> Metadata:
     return load_markdown(path) if path.suffix.lower() == ".md" else load_json(path)
 
 
+def find_files(paths: list[Path]) -> list[Path]:
+    """Expands folders to the metadata files in them, and skips other JSON and Markdown files there."""
+    found = []
+    for path in paths:
+        if not path.is_dir():
+            found.append(path)
+            continue
+        for candidate in sorted(path.rglob("*")):
+            if candidate.suffix.lower() in (".json", ".md"):
+                try:
+                    load(candidate)
+                except ValueError:
+                    continue
+                found.append(candidate)
+    if not found:
+        raise ValueError("no metadata files found")
+    return found
+
+
 def check_metadata(video: Metadata) -> list[Issue]:
     issues = check_title(video.title) + check_description(video.description) + check_tags(video.tags)
     issues += check_hashtags(video.title, video.description) + check_chapters(video.description)
