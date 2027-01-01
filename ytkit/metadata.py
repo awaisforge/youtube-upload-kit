@@ -38,6 +38,31 @@ def load_json(path: Path) -> Metadata:
     )
 
 
+def load_markdown(path: Path) -> Metadata:
+    """Reads sections named Title, Description, Tags and Thumbnail. Other headings stay part of the text."""
+    sections: dict[str, list[str]] = {}
+    current: list[str] = []
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        name = line.lstrip("#").strip().rstrip(":").lower()
+        if line.startswith("#") and name in ("title", "description", "tags", "thumbnail"):
+            current = sections.setdefault(name, [])
+        elif not line.startswith("```"):
+            current.append(line)
+    text = {name: "\n".join(lines).strip() for name, lines in sections.items()}
+    if "title" not in text:
+        raise ValueError(f"{path} has no Title heading")
+    return Metadata(
+        title=text["title"],
+        description=text.get("description", ""),
+        tags=split_tags(text.get("tags", "")),
+        thumbnail=path.parent / text["thumbnail"] if text.get("thumbnail") else None,
+    )
+
+
+def load(path: Path) -> Metadata:
+    return load_markdown(path) if path.suffix.lower() == ".md" else load_json(path)
+
+
 def check_metadata(video: Metadata) -> list[Issue]:
     issues = check_title(video.title) + check_description(video.description) + check_tags(video.tags)
     issues += check_hashtags(video.title, video.description) + check_chapters(video.description)

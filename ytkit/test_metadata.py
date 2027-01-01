@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from .metadata import check_metadata, load_json
+from .metadata import check_metadata, load, load_json
 
 
 class MetadataTest(unittest.TestCase):
@@ -32,3 +32,14 @@ class MetadataTest(unittest.TestCase):
         data = {"title": "", "description": "#a " * 61 + "\n0:05 x", "tags": ["a", "A"], "thumbnail": "no.png"}
         fields = {issue.field for issue in check_metadata(load_json(self.write("v.json", json.dumps(data))))}
         self.assertEqual(fields, {"title", "tags", "hashtags", "chapters", "thumbnail"})
+
+    def test_markdown(self):
+        text = "# Notes\nignored\n## Title\nMy video\n## Description:\n```\nHello\n# Not a section\n```\n## Tags\na, b c\nd\n"
+        video = load(self.write("v.md", text))
+        self.assertEqual((video.title, video.description), ("My video", "Hello\n# Not a section"))
+        self.assertEqual(video.tags, ["a", "b c", "d"])
+        self.assertIsNone(video.thumbnail)
+
+    def test_markdown_without_title(self):
+        with self.assertRaises(ValueError):
+            load(self.write("v.md", "# Readme"))
