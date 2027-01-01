@@ -1,6 +1,6 @@
 import unittest
 
-from .tags import check_tags, tags_length
+from .tags import check_tags, fit_tags, tags_length
 
 
 class TagsTest(unittest.TestCase):
@@ -15,3 +15,6 @@ class TagsTest(unittest.TestCase):
 
     def test_duplicates_ignore_case(self):
         self.assertEqual([i.level for i in check_tags(["Cats", "cats"])], ["warning"])
+
+    def test_fit_skips_repeats_and_tags_that_are_too_long(self):
+        self.assertEqual(fit_tags(["a" * 490, "A" * 490, "b" * 20, "c"]), ["a" * 490, "c"])

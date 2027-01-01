@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .issue import ERROR, Issue
 from .metadata import check_metadata, find_files, load
+from .tags import fit_tags, tags_length
 
 
 def show(name: str, issues: list[Issue]) -> None:
@@ -30,6 +31,14 @@ def run_check(args: argparse.Namespace) -> int:
     return 1 if has_errors(results) else 0
 
 
+def run_tags(args: argparse.Namespace) -> int:
+    tags = load(args.file).tags
+    kept = fit_tags(tags)
+    print(", ".join(kept))
+    print(f"Kept {len(kept)} of {len(tags)} tags, {tags_length(kept)} characters.", file=sys.stderr)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ytkit", description="Checks YouTube uploads.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -38,6 +47,10 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("files", nargs="+", type=Path, help="JSON or Markdown files, or folders of them")
     check.add_argument("--json", action="store_true", help="print the result as JSON")
     check.set_defaults(run=run_check)
+
+    tags = commands.add_parser("tags", help="print the tags that fit in the limit")
+    tags.add_argument("file", type=Path)
+    tags.set_defaults(run=run_tags)
     return parser
 
 

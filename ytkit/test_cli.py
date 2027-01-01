@@ -56,3 +56,9 @@ class CliTest(unittest.TestCase):
 
     def test_check_folder_without_metadata(self):
         self.assertEqual(self.run_cli("check", str(self.folder))[0], 2)
+
+    def test_tags(self):
+        path = self.write("v.json", json.dumps({"title": "A", "tags": ["cats", "Cats", "funny cats"]}))
+        code, out, err = self.run_cli("tags", path)
+        self.assertEqual((code, out), (0, "cats, funny cats\n"))
+        self.assertIn("Kept 2 of 3 tags, 17 characters", err)

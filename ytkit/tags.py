@@ -22,3 +22,14 @@ def check_tags(tags: list[str]) -> list[Issue]:
             issues.append(Issue(WARNING, "tags", f'The tag "{tag}" is listed twice.'))
         seen.add(key)
     return issues
+
+
+def fit_tags(tags: list[str]) -> list[str]:
+    """Keeps tags in order, without repeats, and leaves out the ones that would go over the limit."""
+    kept: list[str] = []
+    seen = set()
+    for tag in tags:
+        if tag.casefold() not in seen and tags_length([*kept, tag]) <= MAX_TAGS:
+            kept.append(tag)
+            seen.add(tag.casefold())
+    return kept
